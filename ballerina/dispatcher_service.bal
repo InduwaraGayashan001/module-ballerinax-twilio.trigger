@@ -82,6 +82,7 @@ service class DispatcherService {
         string eventType = status.toString();
         string handlerName = self.attachedHandler(self.callStatusEvent, eventType);
         observeCallbackArrived(self.callStatusEvent, bodySize);
+        observeCallbackVerified(self.callStatusEvent, formParams);
         observeConfirmed(self.callStatusEvent, eventType, handlerName);
         http:Response ackResponse = new;
         ackResponse.statusCode = http:STATUS_OK;
@@ -131,6 +132,7 @@ service class DispatcherService {
         string eventType = status.toString();
         string handlerName = self.attachedHandler(self.smsStatusEvent, eventType);
         observeCallbackArrived(self.smsStatusEvent, bodySize);
+        observeCallbackVerified(self.smsStatusEvent, formParams);
         observeConfirmed(self.smsStatusEvent, eventType, handlerName);
         http:Response ackResponse = new;
         ackResponse.statusCode = http:STATUS_OK;

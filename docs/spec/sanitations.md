@@ -19,10 +19,10 @@ Migrated from `asyncapi-triggers/asyncapi/twilio/asyncapi.yml` (AsyncAPI 2.1.0) 
 
 ## Observability (hand-written; keep when regenerating)
 
-The event-integration metrics live in the hand-written `ballerina/observability.bal`. Carry these calls over when the trigger is regenerated:
+The event-integration metrics and span tags live in the hand-written `ballerina/observability.bal`. Carry these calls over when the trigger is regenerated:
 
 - `listener.bal`: `init` resolves the bind address and port (`resolveListenerEndpoint`); `attach` passes them and the attach path to the `DispatcherService` constructor.
-- `dispatcher_service.bal`, `callStatus` and `smsStatus`: `observedBodySize` before the signature check; `observeCallbackRejected` after the 401; the form parameters and the status are read without `check`, so `observeCallbackInvalid` runs before the error is returned; `observeCallbackArrived` and `observeConfirmed` before the 200 and `observeSettled` after it; `observeReceived` with `no_handler_matched` for a status no remote function handles.
+- `dispatcher_service.bal`, `callStatus` and `smsStatus`: `observedBodySize` before the signature check; `observeCallbackRejected` after the 401; the form parameters and the status are read without `check`, so `observeCallbackInvalid` runs before the error is returned; `observeCallbackArrived`, `observeCallbackVerified` and `observeConfirmed` before the 200 and `observeSettled` after it; `observeReceived` with `no_handler_matched` for a status no remote function handles.
 - `dispatcher_service.bal`, `executeRemoteFunc`: `observeDataBinding` around the payload binding and `observeReceived`; the binding is not `check`ed, so a failure is counted before it is returned.
 - `CALL_STATUS_HANDLERS` and `SMS_STATUS_HANDLERS` in `observability.bal` repeat the status to remote function mapping of the dispatcher.
 

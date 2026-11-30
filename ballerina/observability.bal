@@ -14,7 +14,7 @@
 // specific language governing permissions and limitations
 // under the License.
 
-// Event-integration metrics for the status callbacks the listener receives (push receiver).
+// Event-integration metrics and span tags for the status callbacks the listener receives (push receiver).
 // Hand-written: see `docs/spec/sanitations.md` for the calls the generated sources make into this file.
 
 import ballerina/http;
@@ -50,6 +50,11 @@ const TAG_HANDLER_NAME = "handler.name";
 const TAG_EVENT_TYPE = "event.type";
 const TAG_EVENT_BACKFILL = "event.backfill";
 
+const TAG_EVENT_ID = "event.id";
+const TAG_EVENT_SIZE = "event.size";
+const TAG_EVENT_CREATED = "event.created";
+const TAG_VENDOR_EVENT_TYPE = "vendor.event_type";
+
 const NONE = "none";
 
 const MODULE_TWILIO_TRIGGER = "twilio.trigger";
@@ -80,6 +85,12 @@ const REASON_ACK_FAILED = "ack_failed";
 
 const CHANNEL_CALL_STATUS = "callStatus";
 const CHANNEL_SMS_STATUS = "smsStatus";
+
+const PARAM_CALL_STATUS = "CallStatus";
+const PARAM_MESSAGE_STATUS = "MessageStatus";
+const PARAM_CALL_SID = "CallSid";
+const PARAM_MESSAGE_SID = "MessageSid";
+const PARAM_TIMESTAMP = "Timestamp";
 
 const SIGNATURE_ERROR_PREFIX = "Unauthorized:";
 
@@ -239,9 +250,45 @@ isolated function runtimeContextTags(EventContext context) returns map<string> =
     [TAG_DESTINATION_TEMPLATE]: context.template
 };
 
+// Only the SID, the status and the time are read: the other parameters carry phone numbers, the account SID or
+// message content
+isolated function callbackSpanTags(EventContext context, map<string> params) returns map<string> {
+    map<string> tags = {};
+    boolean isCall = context.channel == CHANNEL_CALL_STATUS;
+    string? sid = params[isCall ? PARAM_CALL_SID : PARAM_MESSAGE_SID];
+    if sid is string && sid.length() > 0 {
+        tags[TAG_EVENT_ID] = sid;
+    }
+    string? status = params[isCall ? PARAM_CALL_STATUS : PARAM_MESSAGE_STATUS];
+    if status is string && status.length() > 0 {
+        tags[TAG_VENDOR_EVENT_TYPE] = status;
+    }
+    string? timestamp = params[PARAM_TIMESTAMP];
+    if isCall && timestamp is string {
+        int? created = epochMillis(timestamp);
+        if created is int {
+            tags[TAG_EVENT_CREATED] = created.toString();
+        }
+    }
+    return tags;
+}
+
+// Twilio writes the `Timestamp` of a call status callback as an RFC 5322 date
+isolated function epochMillis(string value) returns int? {
+    time:Civil|error civil = time:civilFromEmailString(value);
+    if civil is error {
+        return ();
+    }
+    time:Utc|error utc = time:utcFromCivil(civil);
+    if utc is error {
+        return ();
+    }
+    return utc[0] * 1000 + <int>(utc[1] * 1000d);
+}
+
 // Read before the dispatcher reads the body as a form, after which it can no longer be read as bytes
 isolated function observedBodySize(http:Request request) returns int? {
-    if !observe:isMetricsEnabled() {
+    if !observe:isMetricsEnabled() && !observe:isTracingEnabled() {
         return ();
     }
     int?|error size = trap bodySize(request);
@@ -261,15 +308,34 @@ isolated function bodySize(http:Request request) returns int? {
 }
 
 isolated function observeCallbackArrived(EventContext context, int? size) {
-    if !observe:isMetricsEnabled() {
+    if observe:isMetricsEnabled() {
+        foreach [string, string] [key, value] in runtimeContextTags(context).entries() {
+            logFailure("runtime metric tag", trap observe:addTagToMetrics(key, value));
+        }
+        if size is int && size > 0 {
+            logFailure("bytes transferred metric", trap incrementCounter(METRIC_EVENT_BYTES_TRANSFERRED,
+                    METRIC_EVENT_BYTES_TRANSFERRED_DESC, bytesTransferredTags(context), size));
+        }
+    }
+    if observe:isTracingEnabled() {
+        foreach [string, string] [key, value] in runtimeContextTags(context).entries() {
+            logFailure("span tag", trap observe:addTagToSpan(key, value));
+        }
+        if size is int {
+            logFailure("span tag", trap observe:addTagToSpan(TAG_EVENT_SIZE, size.toString()));
+        }
+    }
+}
+
+isolated function observeCallbackVerified(EventContext context, map<string> params) {
+    if !observe:isTracingEnabled() {
         return;
     }
-    foreach [string, string] [key, value] in runtimeContextTags(context).entries() {
-        logFailure("runtime metric tag", trap observe:addTagToMetrics(key, value));
-    }
-    if size is int && size > 0 {
-        logFailure("bytes transferred metric", trap incrementCounter(METRIC_EVENT_BYTES_TRANSFERRED,
-                METRIC_EVENT_BYTES_TRANSFERRED_DESC, bytesTransferredTags(context), size));
+    map<string>|error tags = trap callbackSpanTags(context, params);
+    if tags is map<string> {
+        foreach [string, string] [key, value] in tags.entries() {
+            logFailure("span tag", trap observe:addTagToSpan(key, value));
+        }
     }
 }
 
