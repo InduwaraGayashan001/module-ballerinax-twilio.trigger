@@ -9,3 +9,6 @@ keywords = ["Name/Twilio Trigger", "Area/Communication", "Vendor/Twilio", "Cost/
 icon = "icon.png"
 repository = "https://github.com/ballerina-platform/module-ballerinax-twilio.trigger"
 include = ["metadata/**"]
+
+[build-options]
+observabilityIncluded = true
