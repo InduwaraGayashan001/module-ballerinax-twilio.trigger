@@ -268,16 +268,13 @@ function testRejectionReasonAndErrorType() {
 function testCallbackSpanTags() returns error? {
     test:assertEquals(callbackSpanTags(CALL_EVENT, check fixtureParams("callStatus/completed")), {
         "event.id": "CAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-        "vendor.event_type": "completed",
         "event.created": "1793009730000"
     });
     // The carrier's done date of a message has no time zone, so it is not used
     test:assertEquals(callbackSpanTags(SMS_EVENT, check fixtureParams("smsStatus/delivered")), {
-        "event.id": "SM1342fe1b2c904d1ab04f0fc7a58abca9",
-        "vendor.event_type": "delivered"
+        "event.id": "SM1342fe1b2c904d1ab04f0fc7a58abca9"
     });
-    test:assertEquals(callbackSpanTags(CALL_EVENT, {"CallStatus": "ringing", "Timestamp": "not a date"}),
-            {"vendor.event_type": "ringing"});
+    test:assertEquals(callbackSpanTags(CALL_EVENT, {"CallStatus": "ringing", "Timestamp": "not a date"}), {});
     test:assertEquals(epochMillis("Mon, 26 Oct 2026 10:15:30 +0000"), 1793009730000);
     test:assertEquals(epochMillis(""), ());
 }

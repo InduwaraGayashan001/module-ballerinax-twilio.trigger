@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Event-integration metrics for status callbacks: `event_total` (`received`, `settled` and `confirmed` stages), `event_bytes_transferred_total` and `event_databinding_duration_seconds`
-- Event-integration tracing for status callbacks: the standard tags and `event.id`, `event.size`, `event.created` and `vendor.event_type` on the span of each callback request
+- Event-integration tracing for status callbacks: the standard tags and `event.id`, `event.size` and `event.created` on the span of each callback request
 
 ### Changed
 - Move to Ballerina Swan Lake Update 14 (2201.14.2) and Java 25

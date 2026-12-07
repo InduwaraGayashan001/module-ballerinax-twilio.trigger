@@ -53,7 +53,6 @@ const TAG_EVENT_BACKFILL = "event.backfill";
 const TAG_EVENT_ID = "event.id";
 const TAG_EVENT_SIZE = "event.size";
 const TAG_EVENT_CREATED = "event.created";
-const TAG_VENDOR_EVENT_TYPE = "vendor.event_type";
 
 const NONE = "none";
 
@@ -86,8 +85,6 @@ const REASON_ACK_FAILED = "ack_failed";
 const CHANNEL_CALL_STATUS = "callStatus";
 const CHANNEL_SMS_STATUS = "smsStatus";
 
-const PARAM_CALL_STATUS = "CallStatus";
-const PARAM_MESSAGE_STATUS = "MessageStatus";
 const PARAM_CALL_SID = "CallSid";
 const PARAM_MESSAGE_SID = "MessageSid";
 const PARAM_TIMESTAMP = "Timestamp";
@@ -250,7 +247,7 @@ isolated function runtimeContextTags(EventContext context) returns map<string> =
     [TAG_DESTINATION_TEMPLATE]: context.template
 };
 
-// Only the SID, the status and the time are read: the other parameters carry phone numbers, the account SID or
+// Only the SID and the time are read: the other parameters carry phone numbers, the account SID or
 // message content
 isolated function callbackSpanTags(EventContext context, map<string> params) returns map<string> {
     map<string> tags = {};
@@ -258,10 +255,6 @@ isolated function callbackSpanTags(EventContext context, map<string> params) ret
     string? sid = params[isCall ? PARAM_CALL_SID : PARAM_MESSAGE_SID];
     if sid is string && sid.length() > 0 {
         tags[TAG_EVENT_ID] = sid;
-    }
-    string? status = params[isCall ? PARAM_CALL_STATUS : PARAM_MESSAGE_STATUS];
-    if status is string && status.length() > 0 {
-        tags[TAG_VENDOR_EVENT_TYPE] = status;
     }
     string? timestamp = params[PARAM_TIMESTAMP];
     if isCall && timestamp is string {
