@@ -292,7 +292,8 @@ service class DispatcherService {
 
     private isolated function executeRemoteFunc(json payload, string eventName, string serviceTypeStr, string eventFunction) returns error? {
         GenericServiceType? genericService = self.services[serviceTypeStr];
-        EventContext event = channelOf(serviceTypeStr) == CHANNEL_CALL_STATUS ? self.callStatusEvent : self.smsStatusEvent;
+        EventContext event = channelOf(serviceTypeStr) == CHANNEL_CALL_STATUS
+            ? self.callStatusEvent : self.smsStatusEvent;
         if genericService is GenericServiceType {
             service object {} serviceObj = genericService;
             decimal bindingStartedAt = time:monotonicNow();
